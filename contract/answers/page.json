@@ -1,0 +1,55 @@
+{
+  "can_finish": true,
+  "check": 1,
+  "conflicts": [],
+  "entries": [
+    {
+      "mark": {
+        "comment": "Use the same green as the other badges",
+        "element": {
+          "in_repeated_item": true,
+          "inside_dialog": null,
+          "name": "Pay",
+          "near": [
+            "Order 2",
+            "Open"
+          ],
+          "near_only_here": [
+            "Order 2"
+          ],
+          "role": "button",
+          "selector": "[testId=\"orders\"] > Item:nth-of-type(2) > Button",
+          "tag": "Button",
+          "text": "Pay"
+        },
+        "id": "20261227-140211-a07c",
+        "mark": {
+          "area_in_element": null,
+          "click_in_element": {
+            "x": 10,
+            "y": 12
+          },
+          "covers": [],
+          "in_document": {
+            "height": 40,
+            "width": 80,
+            "x": 300,
+            "y": 260
+          },
+          "in_viewport": {
+            "height": 40,
+            "width": 80,
+            "x": 300,
+            "y": 260
+          },
+          "mode": "element"
+        },
+        "number": 1,
+        "status": "resolved"
+      },
+      "round": "2026-12-27-round-1-k3f9"
+    }
+  ],
+  "open": 1,
+  "waiting_cases": 1
+}

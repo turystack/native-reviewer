@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "feature": "Orders",
+  "app": "member",
+  "cases": [
+    {
+      "id": "pay-twice",
+      "group": "Pay",
+      "given": "The order was already paid",
+      "then": "The button is not there",
+      "path": "/orders",
+      "kind": "decision"
+    },
+    {
+      "id": "empty",
+      "group": "List",
+      "given": "No orders",
+      "then": "Says there are none",
+      "path": "/orders",
+      "kind": "default"
+    },
+    {
+      "id": "elsewhere",
+      "group": "Profile",
+      "given": "No photo",
+      "then": "Shows the initials",
+      "path": "/profile",
+      "kind": "decision"
+    }
+  ]
+}

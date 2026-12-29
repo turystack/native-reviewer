@@ -1,0 +1,13 @@
+node_modules
+coverage
+dist
+*.log
+.DS_Store
+.idea
+.build/
+.swiftpm/
+build/
+.gradle/
+.kotlin/
+local.properties
+xcuserdata/

@@ -1,0 +1,58 @@
+{
+  "files": [
+    {
+      "app": "member",
+      "cases": [
+        {
+          "answered_at": null,
+          "author": "agent",
+          "covers": [],
+          "given": "The order was already paid",
+          "group": "Pay",
+          "id": "pay-twice",
+          "kind": "decision",
+          "last_answer": null,
+          "messages": [],
+          "path": "/orders",
+          "status": "pending",
+          "then": "The button is not there",
+          "on_screen": true
+        },
+        {
+          "answered_at": null,
+          "author": "agent",
+          "covers": [],
+          "given": "No orders",
+          "group": "List",
+          "id": "empty",
+          "kind": "default",
+          "last_answer": null,
+          "messages": [],
+          "path": "/orders",
+          "status": "pending",
+          "then": "Says there are none",
+          "on_screen": true
+        },
+        {
+          "answered_at": null,
+          "author": "agent",
+          "covers": [],
+          "given": "No photo",
+          "group": "Profile",
+          "id": "elsewhere",
+          "kind": "decision",
+          "last_answer": null,
+          "messages": [],
+          "path": "/profile",
+          "status": "pending",
+          "then": "Shows the initials",
+          "on_screen": false
+        }
+      ],
+      "conflict": false,
+      "feature": "Orders",
+      "file": "orders.json",
+      "problems": []
+    }
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "rounds": [
+    {
+      "conflicts": [],
+      "finished_at": null,
+      "marks": [
+        {
+          "app": "member",
+          "comment": "Use the same green as the other badges",
+          "component_files": {
+            "OrderCard": "apps/member/ios/OrderCard.swift"
+          },
+          "components": [
+            "OrderCard",
+            "OrdersPage"
+          ],
+          "element": {
+            "in_repeated_item": true,
+            "inside_dialog": null,
+            "name": "Pay",
+            "near": [
+              "Order 2",
+              "Open"
+            ],
+            "near_only_here": [
+              "Order 2"
+            ],
+            "role": "button",
+            "selector": "[testId=\"orders\"] > Item:nth-of-type(2) > Button",
+            "tag": "Button",
+            "text": "Pay"
+          },
+          "mark": {
+            "area_in_element": null,
+            "click_in_element": {
+              "x": 10,
+              "y": 12
+            },
+            "covers": [],
+            "in_document": {
+              "height": 40,
+              "width": 80,
+              "x": 300,
+              "y": 260
+            },
+            "in_viewport": {
+              "height": 40,
+              "width": 80,
+              "x": 300,
+              "y": 260
+            },
+            "mode": "element"
+          },
+          "page_title": "Orders",
+          "scope": {
+            "component": "OrderCard",
+            "matches_on_page": 2,
+            "type": "component"
+          },
+          "screen": {
+            "height": 800,
+            "locale": "pt-BR",
+            "pixel_ratio": 3,
+            "theme": "light",
+            "width": 400
+          },
+          "scroll": {
+            "containers": [],
+            "window": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "url": "member://ios/orders",
+          "created_at": "2026-12-27T14:02:11.000Z",
+          "created_by": "Someone",
+          "id": "20261227-140211-a07c",
+          "messages": [
+            {
+              "author": "agent",
+              "created_at": "2026-12-27T14:30:00.000Z",
+              "text": "Which green?"
+            },
+            {
+              "author": "owner",
+              "created_at": "2026-12-27T14:31:00.000Z",
+              "created_by": "Someone",
+              "text": "The one of Paid"
+            }
+          ],
+          "number": 1,
+          "previous_resolutions": [],
+          "resolution": {
+            "resolved_at": "2026-12-27T15:10:00Z",
+            "screens": [
+              {
+                "screenshot": "20261227-140211-a07c-after.png",
+                "title": "Orders",
+                "url": "member://ios/orders"
+              }
+            ],
+            "summary": "The button is the same green as Paid."
+          },
+          "screenshots": {
+            "crop": "20261227-140211-a07c-crop.png",
+            "screen": "20261227-140211-a07c-screen.png"
+          },
+          "status": "resolved"
+        },
+        {
+          "app": "member",
+          "comment": "Dates always with the weekday",
+          "component_files": {},
+          "components": [],
+          "element": null,
+          "mark": null,
+          "page_title": "Orders",
+          "scope": {
+            "type": "general"
+          },
+          "screen": {
+            "height": 800,
+            "locale": "pt-BR",
+            "pixel_ratio": 3,
+            "theme": "light",
+            "width": 400
+          },
+          "scroll": {
+            "containers": [],
+            "window": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "url": "member://ios/orders",
+          "created_at": "2026-12-27T14:05:00.000Z",
+          "created_by": "Someone",
+          "id": "20261227-140500-b18d",
+          "messages": [],
+          "number": 2,
+          "previous_resolutions": [],
+          "resolution": null,
+          "screenshots": {
+            "crop": null,
+            "screen": null
+          },
+          "status": "open"
+        }
+      ],
+      "mine": true,
+      "problems": [],
+      "round": "2026-12-27-round-1-k3f9"
+    }
+  ]
+}

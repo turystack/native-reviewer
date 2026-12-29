@@ -1,0 +1,34 @@
+{
+  "components": [
+    { "frame": [0, 0, 400, 800], "name": "OrdersPage" },
+    { "frame": [0, 120, 400, 100], "name": "OrderCard" },
+    { "frame": [0, 240, 400, 100], "name": "OrderCard" }
+  ],
+  "root": {
+    "children": [
+      { "frame": [16, 60, 200, 40], "name": "Orders", "role": "heading", "tag": "Text", "text": "Orders" },
+      {
+        "children": [
+          {
+            "children": [
+              { "frame": [16, 140, 100, 20], "tag": "Text", "text": "Order 1" },
+              { "frame": [16, 170, 100, 20], "tag": "Text", "text": "Open" },
+              { "frame": [300, 140, 80, 40], "name": "Pay", "role": "button", "tag": "Button", "text": "Pay" }
+            ],
+            "frame": [0, 120, 400, 100], "role": "listitem", "tag": "Item"
+          },
+          {
+            "children": [
+              { "frame": [16, 260, 100, 20], "tag": "Text", "text": "Order 2" },
+              { "frame": [16, 290, 100, 20], "tag": "Text", "text": "Open" },
+              { "frame": [300, 260, 80, 40], "name": "Pay", "role": "button", "tag": "Button", "text": "Pay" }
+            ],
+            "frame": [0, 240, 400, 100], "role": "listitem", "tag": "Item"
+          }
+        ],
+        "frame": [0, 120, 400, 680], "tag": "View", "test_id": "orders"
+      }
+    ],
+    "frame": [0, 0, 400, 800], "tag": "View"
+  }
+}

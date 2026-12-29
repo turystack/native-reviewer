@@ -1,0 +1,70 @@
+{
+  "app": "member",
+  "comment": "Use the same green as the other badges",
+  "component_files": {
+    "OrderCard": "ios:member:OrderCard",
+    "OrdersPage": "ios:member:OrdersPage"
+  },
+  "components": [
+    "OrderCard",
+    "OrdersPage"
+  ],
+  "element": {
+    "in_repeated_item": true,
+    "inside_dialog": null,
+    "name": "Pay",
+    "near": [
+      "Order 2",
+      "Open"
+    ],
+    "near_only_here": [
+      "Order 2"
+    ],
+    "role": "button",
+    "selector": "[testId=\"orders\"] > Item:nth-of-type(2) > Button",
+    "tag": "Button",
+    "text": "Pay"
+  },
+  "mark": {
+    "area_in_element": null,
+    "click_in_element": {
+      "x": 10,
+      "y": 12
+    },
+    "covers": [],
+    "in_document": {
+      "height": 40,
+      "width": 80,
+      "x": 300,
+      "y": 260
+    },
+    "in_viewport": {
+      "height": 40,
+      "width": 80,
+      "x": 300,
+      "y": 260
+    },
+    "mode": "element"
+  },
+  "page_title": "Orders",
+  "scope": {
+    "component": "OrderCard",
+    "matches_on_page": 2,
+    "type": "component"
+  },
+  "screen": {
+    "height": 800,
+    "locale": "pt-BR",
+    "pixel_ratio": 3,
+    "theme": "light",
+    "width": 400
+  },
+  "scroll": {
+    "containers": [],
+    "window": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "url": "member://ios/orders"
+}

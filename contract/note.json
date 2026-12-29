@@ -1,0 +1,27 @@
+{
+  "app": "member",
+  "comment": "Dates always with the weekday",
+  "component_files": {},
+  "components": [],
+  "element": null,
+  "mark": null,
+  "page_title": "Orders",
+  "scope": {
+    "type": "general"
+  },
+  "screen": {
+    "height": 800,
+    "locale": "pt-BR",
+    "pixel_ratio": 3,
+    "theme": "light",
+    "width": 400
+  },
+  "scroll": {
+    "containers": [],
+    "window": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "url": "member://ios/orders"
+}

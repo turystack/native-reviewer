@@ -1,0 +1,27 @@
+name: iOS
+
+on:
+  # Called by publish.yml, so nothing reaches npm without this passing.
+  workflow_call:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: iOS
+    runs-on: macos-26
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Swift Tests
+        working-directory: ios/NativeReviewer
+        run: swift test

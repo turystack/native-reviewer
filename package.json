@@ -1,0 +1,70 @@
+{
+	"license": "MIT",
+	"name": "@turystack/native-reviewer",
+	"description": "react-reviewer for iPhone and Android apps: mark any part of a screen on the device with a comment and a screenshot, saved as the same JSON for an agent to resolve.",
+	"private": false,
+	"version": "1.0.0",
+	"type": "module",
+	"packageManager": "pnpm@10.12.3",
+	"sideEffects": false,
+	"bin": {
+		"native-reviewer": "./dist/cli.js"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"engines": {
+		"node": ">=22"
+	},
+	"files": [
+		"android/nativereviewer/build.gradle.kts",
+		"android/nativereviewer/src/main",
+		"dist",
+		"ios/NativeReviewer/Package.swift",
+		"ios/NativeReviewer/Sources",
+		"ios/NativeReviewer/Tests",
+		"!**/build",
+		"!**/.gradle",
+		"!**/.build",
+		"!**/.kotlin",
+		"!**/.swiftpm",
+		"!**/local.properties",
+		"!**/.DS_Store"
+	],
+	"scripts": {
+		"build": "pnpm clean && tsc -p tsconfig.build.json",
+		"clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run",
+		"test:cov": "vitest run --coverage",
+		"lint": "biome lint ./src",
+		"format": "biome format --write ./src",
+		"check": "biome check ./src",
+		"check:fix": "biome check --write ./src",
+		"prepack": "pnpm run build"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/turystack/native-reviewer.git"
+	},
+	"dependencies": {
+		"@turystack/react-reviewer": "^1.0.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.5.4",
+		"@types/node": "^24.0.0",
+		"@vitest/coverage-v8": "^4.1.10",
+		"typescript": "^7.0.2",
+		"vitest": "^4.1.10"
+	},
+	"turystack": {
+		"catalog": {
+			"level": "always",
+			"area": "iPhone and Android",
+			"purpose": "The bar a person uses to mark a screen of the app and answer its test cases",
+			"useWhen": "Every native app, in development",
+			"instead": "A web app: react-reviewer. Production: a release build has none of it",
+			"requires": "iOS 18 or Android 10, on a simulator, an emulator or an Android phone on the cable"
+		}
+	}
+}
