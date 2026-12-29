@@ -26,6 +26,12 @@ public struct MarkRect: Codable, Equatable, Sendable {
     public func intersects(_ other: MarkRect) -> Bool {
         x < other.x + other.width && other.x < x + width && y < other.y + other.height && other.y < y + height
     }
+
+    public func intersection(_ other: MarkRect) -> MarkRect {
+        let (left, top) = (max(x, other.x), max(y, other.y))
+        let (right, bottom) = (min(x + width, other.x + other.width), min(y + height, other.y + other.height))
+        return MarkRect(x: left, y: top, width: max(right - left, 0), height: max(bottom - top, 0))
+    }
 }
 
 public struct MarkPoint: Codable, Equatable, Sendable {

@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 
 /// The views a view holds, by its value: the ones of a stack, the one of an `AnyView`, the side an `if` took. No `body` is ever run, only its type is
@@ -10,6 +11,8 @@ enum HeldViews {
         var count: Int? = 1
         /// Where there could be another in its place.
         var isDynamic = false
+        /// The last name is of what only reaches for UIKit.
+        var isPlatform = false
 
         static let unknown = Part(count: nil, isDynamic: true)
     }
@@ -24,7 +27,13 @@ enum HeldViews {
         if ViewNames.ownName(type) != nil { return [part(of: type)] }
 
         func inside(_ value: Any?) -> [Part] { value.map { parts(of: $0, depth: depth + 1) } ?? [.unknown] }
-        func dynamic(_ parts: [Part]) -> [Part] { parts.map { Part(names: $0.names, count: $0.count, isDynamic: true) } }
+        func dynamic(_ parts: [Part]) -> [Part] {
+            parts.map { part in
+                var part = part
+                part.isDynamic = true
+                return part
+            }
+        }
 
         switch name.name {
         case "Optional": return dynamic(mirror.children.first.map { inside($0.value) } ?? [])
@@ -50,6 +59,7 @@ enum HeldViews {
         func inside(_ index: Int, of count: Int) -> Part { part(of: TypeName.arguments(of: type, count: count)[index], depth: depth + 1) }
 
         if let name = ViewNames.ownName(type) {
+            if ViewNames.isPlatformView(type) { return Part(names: [name], isPlatform: true) }
             guard let view = type as? any View.Type else { return Part(names: [name]) }
             var part = part(of: body(of: view), depth: depth + 1)
             part.names.insert(name, at: 0)
@@ -62,7 +72,8 @@ enum HeldViews {
         case "AnyView", "Optional", "ForEach": return .unknown
         case "_ConditionalContent":
             let (one, other) = (inside(0, of: 2), inside(1, of: 2))
-            return Part(names: one.names == other.names ? one.names : [], count: one.count == other.count ? one.count : nil, isDynamic: true)
+            let isSame = one.names == other.names
+            return Part(names: isSame ? one.names : [], count: one.count == other.count ? one.count : nil, isDynamic: true, isPlatform: isSame && one.isPlatform)
         case "TupleView":
             let tuple = TypeName.arguments(of: type, count: 1)[0]
             guard TypeName.isTuple(tuple) else { return inside(0, of: 1) }
@@ -73,5 +84,17 @@ enum HeldViews {
         }
     }
 
+    /// The row of a list that a `_ViewList_View` draws, when it comes from a `ForEach`: SwiftUI has the type of any other nowhere.
+    static func row(of value: Any) -> Part {
+        guard let sources = Mirror(reflecting: value).descendant("elements", "subgraphs", "subgraphs") else { return Part() }
+        // One for each `ForEach` it is in. The outer one only knows that there is another inside it.
+        return Mirror(reflecting: sources).children.lazy
+            .compactMap { Mirror(reflecting: $0.value).descendant("state", "some", "view", "some") }
+            .filter { TypeName(type(of: $0))?.name == "ForEach" }
+            .map { part(of: TypeName.arguments(of: type(of: $0), count: 3)[2]) }
+            .first { !$0.names.isEmpty } ?? Part()
+    }
+
     private static func body<Content: View>(of type: Content.Type) -> Any.Type { Content.Body.self }
 }
+#endif

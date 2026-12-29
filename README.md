@@ -94,7 +94,7 @@ A case's `open` address does nothing here: go to the screen, then open the cases
 
 ## Limits
 
-- **SwiftUI does not name what is inside a `ForEach`.** The element is right; the components around it may start at the screen. A row of a `List` is named.
+- **SwiftUI does not name every view.** The element is always right; the components around it may miss one. A row written straight in a `List`, with no `ForEach`, has no name, and before iOS 26 what is inside a stack or a loop may have none.
 - **It reads SwiftUI through debug and private APIs**, in debug builds only. A new iOS may need a fix here.
 - **A map or a video** may come out blank in the screenshot.
 - **What a password field holds** is never read.

@@ -105,4 +105,34 @@ class ContractTest {
     fun readsTheAddressFromTheNameOfTheScreen() {
         assertEquals(listOf("/sea-session-request", "/home", null, null), listOf("SeaSessionRequestPage", "HomePage", "Page", "OrderCard").map(ScreenPath::of))
     }
+
+    @Test
+    fun aComposableOfTheAppByWhatTheCompilerLeavesOnIt() {
+        assertEquals("OrdersPage", ComponentNames.ownName("C(OrdersPage)68@3325L18,70@3391L467:Orders.kt#j5t5am"))
+        assertEquals("OrderCard", ComponentNames.ownName("C(OrderCard):Orders.kt#j5t5am"))
+        for (other in listOf(
+            "CC(ReusableComposeNode)P(1,2)355@14017L9:Composables.kt#9igjgp", "CC(Row)P(2,1,3)99@5124L58:Row.kt#2w3rfo", "CC(remember):Orders.kt#9igjgp",
+            "C(rememberOrders)10@1L2:Orders.kt#j5t5am", "C68@3325L18:Orders.kt#j5t5am", "C(OrdersPage)", "", "C(TuryDisabledReasonTooltipBox)P(1):T.kt#hfzfhw",
+        )) assertEquals(other, null, ComponentNames.ownName(other))
+    }
+
+    @Test
+    fun whatIsOnTopGoesFirst() {
+        val whole = MarkRect(0.0, 0.0, 400.0, 800.0)
+        val components = listOf(
+            ScreenComponent("HomePage", whole), ScreenComponent("OrderCard", MarkRect(0.0, 500.0, 400.0, 100.0)),
+            ScreenComponent("FilterSheet", MarkRect(0.0, 400.0, 400.0, 400.0), layer = 1), ScreenComponent("FilterChip", MarkRect(10.0, 510.0, 80.0, 30.0), layer = 1),
+        )
+        val tree = ScreenTree(ScreenNode(whole), components)
+        assertEquals(listOf("FilterChip", "FilterSheet", "OrderCard", "HomePage"), tree.components(MarkRect(20.0, 515.0, 20.0, 10.0)))
+    }
+
+    @Test
+    fun theAddressIsTheOneOfTheScreenOnTop() {
+        fun path(vararg names: String) = ScreenPath.of(names.map { ScreenComponent(it, MarkRect(0.0, 0.0, 400.0, 800.0)) })
+        assertEquals("/home", path("HomePage", "TuryPage"))
+        assertEquals("/orders", path("HomePage", "TuryPage", "OrdersPage", "TuryPage", "OrderCard"))
+        assertEquals("/detail", path("DetailPage", "TuryPage", "PageScreen"))
+        assertEquals("/", path("TuryPage"))
+    }
 }

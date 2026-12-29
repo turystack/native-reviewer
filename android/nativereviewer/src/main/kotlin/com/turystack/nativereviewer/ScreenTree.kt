@@ -12,8 +12,8 @@ internal data class ScreenNode(
     val children: List<ScreenNode> = emptyList(),
 )
 
-/** A composable of the app's own code, with where it is. */
-internal data class ScreenComponent(val name: String, val frame: MarkRect)
+/** A composable of the app's own code, with where it is. A dialog's are in a layer over the ones of what is behind it. */
+internal data class ScreenComponent(val name: String, val frame: MarkRect, val layer: Int = 0)
 
 /** The screen at one moment, flat: a node is its place in [nodes], and a parent always comes before its children. */
 internal class ScreenTree(root: ScreenNode, val components: List<ScreenComponent>) {
@@ -119,9 +119,9 @@ internal class ScreenTree(root: ScreenNode, val components: List<ScreenComponent
         return ElementAnchor(around.isRepeated, dialogName(index), clean(node.name), around.near, around.onlyHere, node.role, selector(index), node.tag, text(index))
     }
 
-    /** The app's composables around a place, from the smallest to the largest. On a tie the later one, which is inside the other. */
+    /** The app's composables around a place, the ones on top first and from the smallest to the largest. On a tie the later one, which is inside the other. */
     fun components(around: MarkRect): List<String> =
-        components.asReversed().filter { around in it.frame }.sortedBy { it.frame.area }.map { it.name }.distinct().take(60)
+        components.asReversed().filter { around in it.frame }.sortedWith(compareBy({ -it.layer }, { it.frame.area })).map { it.name }.distinct().take(60)
 
     fun matches(component: String): Int = components.count { it.name == component }
 

@@ -54,13 +54,16 @@ internal class ReviewScreen(val app: String, val path: String, val screen: MarkS
 internal object ScreenPath {
     private val SUFFIXES = listOf("Page", "Screen")
 
+    /** Those of native-ui, which any screen may be made of: they are screens, and never say which. */
+    private fun isOfTheKit(name: String) = name.startsWith("Tury") || name == "PageScreen" || name == "WizardStepScreen"
+
     fun of(component: String): String? {
         val suffix = SUFFIXES.firstOrNull { component.endsWith(it) && component.length > it.length } ?: return null
         return "/" + component.removeSuffix(suffix).fold("") { path, letter -> path + (if (letter.isUpperCase() && path.isNotEmpty()) "-" else "") + letter.lowercase() }
     }
 
     /** The last one drawn is the one on top. */
-    fun of(components: List<ScreenComponent>): String = components.asReversed().firstNotNullOfOrNull { of(it.name) } ?: "/"
+    fun of(components: List<ScreenComponent>): String = components.asReversed().filterNot { isOfTheKit(it.name) }.firstNotNullOfOrNull { of(it.name) } ?: "/"
 }
 
 /** The words of the bar, the ones of react-reviewer. */

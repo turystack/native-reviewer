@@ -112,3 +112,18 @@ private let secondPay = MarkPoint(x: 310, y: 272)
 
 @Test(arguments: [("SeaSessionRequestPage", "/sea-session-request"), ("HomePage", "/home"), ("Page", nil), ("OrderCard", nil)])
 func readsTheAddressFromTheNameOfTheScreen(name: String, path: String?) { #expect(ScreenPath.of(component: name) == path) }
+
+@Test(arguments: [(["HomePage", "TuryPage"], "/home"), (["HomePage", "TuryPage", "OrdersPage", "TuryPage", "OrderCard"], "/orders"), (["DetailPage", "TuryPage", "PageScreen"], "/detail"), (["TuryPage"], "/")])
+func theAddressIsTheOneOfTheScreenOnTop(names: [String], path: String) {
+    #expect(ScreenPath.of(names.map { ScreenComponent(name: $0, frame: MarkRect(x: 0, y: 0, width: 400, height: 800)) }) == path)
+}
+
+@Test func whatIsOnTopGoesFirst() {
+    let whole = MarkRect(x: 0, y: 0, width: 400, height: 800)
+    let tree = ScreenTree(root: ScreenNode(frame: whole), components: [
+        ScreenComponent(name: "HomePage", frame: whole), ScreenComponent(name: "OrderCard", frame: MarkRect(x: 0, y: 500, width: 400, height: 100)),
+        ScreenComponent(name: "FilterSheet", frame: MarkRect(x: 0, y: 400, width: 400, height: 400), layer: 1),
+        ScreenComponent(name: "FilterChip", frame: MarkRect(x: 10, y: 510, width: 80, height: 30), layer: 1),
+    ])
+    #expect(tree.components(around: MarkRect(x: 20, y: 515, width: 20, height: 10)) == ["FilterChip", "FilterSheet", "OrderCard", "HomePage"])
+}

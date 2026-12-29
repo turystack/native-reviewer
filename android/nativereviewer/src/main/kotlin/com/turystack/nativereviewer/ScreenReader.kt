@@ -48,7 +48,7 @@ internal object ScreenReader {
             val nodes = window.all<RootForTest>().flatMap { nodes(it.semanticsOwner.unmergedRootSemanticsNode, density, isRow = false) }
             if (window === decor || nodes.isEmpty()) nodes else listOf(dialog(window, nodes))
         }
-        val components = ComponentNames.read(density).filter { it.frame.intersects(screen) }
+        val components = ComponentNames.read(windows, density).filter { it.frame.intersects(screen) }
         val configuration = activity.resources.configuration
         return Reading(
             image,

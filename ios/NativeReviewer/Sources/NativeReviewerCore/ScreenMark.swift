@@ -72,6 +72,9 @@ public struct ReviewScreen: Sendable {
 
 /// The address of a screen, from the name of the view that draws it: `SeaSessionRequestPage` is `/sea-session-request`.
 public enum ScreenPath {
+    /// Those of native-ui, which any screen may be made of: they are screens, and never say which.
+    private static func isOfTheKit(_ name: String) -> Bool { name.hasPrefix("Tury") || name == "PageScreen" || name == "WizardStepScreen" }
+
     static func of(component: String) -> String? {
         guard let suffix = ["Page", "Screen"].first(where: component.hasSuffix), component.count > suffix.count else { return nil }
         var path = ""
@@ -83,7 +86,7 @@ public enum ScreenPath {
     }
 
     /// The last one drawn is the one on top.
-    public static func of(_ components: [ScreenComponent]) -> String { components.reversed().lazy.compactMap { of(component: $0.name) }.first ?? "/" }
+    public static func of(_ components: [ScreenComponent]) -> String { components.reversed().lazy.filter { !isOfTheKit($0.name) }.compactMap { of(component: $0.name) }.first ?? "/" }
 }
 
 /// The words of the bar, the ones of react-reviewer.

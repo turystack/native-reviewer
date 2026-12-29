@@ -33,8 +33,6 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
-    // The tree of a composition, by the names in the code: what Android Studio's own inspector reads.
-    implementation("androidx.compose.ui:ui-tooling-data")
     // Only its tree of values: without the plugin, nothing is generated.
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")

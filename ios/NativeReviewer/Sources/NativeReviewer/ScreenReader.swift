@@ -19,6 +19,7 @@ enum ScreenReader {
             .filter { $0 !== own && !$0.isHidden && $0.alpha > 0 && !isKeyboard($0) }
             .sorted { $0.windowLevel < $1.windowLevel }
         let bounds = scene.screen.bounds
+        let dialogs = Dialogs(in: windows)
         // The picture first: what comes next may take a moment, and the screen may change.
         let image = picture(of: windows, bounds: bounds)
         let wasOn = Automation.isOn
@@ -26,9 +27,10 @@ enum ScreenReader {
             Automation.set(true)
             try? await Task.sleep(for: .milliseconds(200))
         }
-        let root = ScreenNode(frame: MarkRect(bounds), children: windows.flatMap { nodes(of: $0, in: bounds) })
+        let root = ScreenNode(frame: MarkRect(bounds), children: windows.flatMap { nodes(of: $0, in: bounds, dialogs: dialogs) })
         if !wasOn { Automation.set(false) }
-        let components = windows.flatMap(components(in:)).filter { $0.frame.intersects(MarkRect(bounds)) }
+        // A window over another goes before any dialog of the one under it.
+        let components = windows.enumerated().flatMap { Self.components(in: $1, layer: $0 * 100, window: nil, dialogs: dialogs) }.filter { $0.isSeen(in: MarkRect(bounds)) }
         let traits = windows.first?.traitCollection ?? scene.traitCollection
         return Reading(
             image: image,
@@ -59,25 +61,44 @@ enum ScreenReader {
 
     // MARK: Components
 
-    /// SwiftUI does not tell what is inside a `ForEach`; a row of a `List` is a hosting view of its own, and is told.
-    private static func components(in view: UIView) -> [ScreenComponent] {
+    /// A row of a `List` is a hosting view of its own, as is what a navigation shows.
+    private static func components(in view: UIView, layer: Int, window: MarkRect?, dialogs: Dialogs) -> [ScreenComponent] {
         if view.isHidden || view.alpha < 0.01 { return [] }
-        let own = (view as? any DebugTree).map { ViewNames.components(in: $0.debugTree(), host: MarkRect(view.convert(view.bounds, to: nil))) }
-        return (own ?? []) + view.subviews.flatMap(components(in:))
+        let layer = layer + dialogs.depth(of: view)
+        let own = (view as? any DebugTree).map {
+            ViewNames.components(in: $0.debugTree(), host: MarkRect(view.convert(view.bounds, to: nil)), window: window, scrolls: view.subviews.flatMap(scrolls(in:)))
+                .map { ScreenComponent(name: $0.name, frame: $0.frame, layer: layer, window: $0.window) }
+        }
+        let part = (view as? UIScrollView).map(uncovered)
+        let inside = part.map { part in window.map(part.intersection) ?? part } ?? window
+        return (own ?? []) + view.subviews.flatMap { components(in: $0, layer: layer, window: inside, dialogs: dialogs) }
     }
+
+    /// The rows of a list and of a table are hosting views, and have their own places.
+    private static func scrolls(in view: UIView) -> [ViewNames.Scroll] {
+        if view is any DebugTree || view.isHidden { return [] }
+        let inside = view.subviews.flatMap(scrolls(in:))
+        guard let scroll = view as? UIScrollView, !(view is UICollectionView), !(view is UITableView), !(view is UITextView) else { return inside }
+        return [ViewNames.Scroll(
+            content: scroll.contentSize, frame: scroll.convert(scroll.bounds, to: nil), start: scroll.convert(CGPoint.zero, to: nil), window: uncovered(scroll).cgRect
+        )] + inside
+    }
+
+    /// What scrolls goes under the bars.
+    private static func uncovered(_ scroll: UIScrollView) -> MarkRect { MarkRect(scroll.convert(scroll.bounds, to: nil).inset(by: scroll.safeAreaInsets)) }
 
     // MARK: Accessibility
 
-    private static func nodes(of object: NSObject, in bounds: CGRect, depth: Int = 0) -> [ScreenNode] {
+    private static func nodes(of object: NSObject, in bounds: CGRect, dialogs: Dialogs, depth: Int = 0) -> [ScreenNode] {
         guard depth < 200 else { return [] }
         let view = object as? UIView
         if let view, view.isHidden || view.alpha < 0.01 || view.accessibilityElementsHidden { return [] }
         if object.isAccessibilityElement { return [leaf(object, in: bounds)].compactMap { $0 } }
 
         let elements = object.accessibilityElements?.compactMap { $0 as? NSObject } ?? []
-        var children = (elements.isEmpty ? view?.subviews ?? [] : elements).flatMap { nodes(of: $0, in: bounds, depth: depth + 1) }
+        var children = (elements.isEmpty ? view?.subviews ?? [] : elements).flatMap { nodes(of: $0, in: bounds, dialogs: dialogs, depth: depth + 1) }
         let isRow = view is UICollectionViewCell || view is UITableViewCell
-        let isDialog = view.map(isDialog) ?? false
+        let isDialog = view.map(dialogs.isDialog) ?? false
         let testId = identifier(of: object)
         guard isRow || isDialog || !testId.isEmpty else { return children }
 
@@ -122,17 +143,34 @@ enum ScreenReader {
         if traits.contains(.image) { return ("img", "Image") }
         return ("", "Text")
     }
-
-    /// The view of a sheet, a popover or an alert: what is behind it does not take a touch.
-    private static func isDialog(_ view: UIView) -> Bool {
-        guard let controller = view.next as? UIViewController, let presenter = controller.presentingViewController else { return false }
-        return presenter.presentedViewController === controller && controller.modalPresentationStyle != .fullScreen
-    }
 }
 
 extension MarkRect {
-    init(_ rect: CGRect) { self.init(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height) }
     var cgRect: CGRect { CGRect(x: x, y: y, width: width, height: height) }
+}
+
+/// The sheets, the popovers and the alerts on the screen: what is behind them does not take a touch. They are found from who shows each one, for
+/// the view of a sheet does not say what it is, and all that is inside it says it was shown.
+@MainActor
+private struct Dialogs {
+    private var shown: [ObjectIdentifier: (depth: Int, isWhole: Bool)] = [:]
+
+    init(in windows: [UIWindow]) {
+        for window in windows { if let root = window.rootViewController { follow(root, depth: 1) } }
+    }
+
+    private mutating func follow(_ controller: UIViewController, depth: Int) {
+        if let next = controller.presentedViewController, let view = next.viewIfLoaded, shown[ObjectIdentifier(view)] == nil {
+            shown[ObjectIdentifier(view)] = (depth, next.modalPresentationStyle == .fullScreen)
+            follow(next, depth: depth + 1)
+        }
+        for child in controller.children { follow(child, depth: depth) }
+    }
+
+    /// How many it is over. One dialog over another is beside it in the window, not in it.
+    func depth(of view: UIView) -> Int { shown[ObjectIdentifier(view)]?.depth ?? 0 }
+
+    func isDialog(_ view: UIView) -> Bool { shown[ObjectIdentifier(view)].map { !$0.isWhole } ?? false }
 }
 
 /// SwiftUI only builds its accessibility tree for who asks for it, such as VoiceOver or an interface test. This asks as a test does, and only

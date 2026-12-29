@@ -16,11 +16,18 @@ public struct ScreenNode: Sendable {
     }
 }
 
-/// A view of the app's own code, with where it is.
+/// A view of the app's own code, with where it is. A dialog's are in a layer over the ones of what is behind it.
 public struct ScreenComponent: Equatable, Sendable {
     public var frame: MarkRect
+    public var layer: Int
     public var name: String
-    public init(name: String, frame: MarkRect) { (self.name, self.frame) = (name, frame) }
+    /// The part of the screen it can be seen in, when it scrolls: the rest of it is under a header, or out.
+    public var window: MarkRect?
+    public init(name: String, frame: MarkRect, layer: Int = 0, window: MarkRect? = nil) {
+        (self.name, self.frame, self.layer, self.window) = (name, frame, layer, window)
+    }
+
+    public func isSeen(in place: MarkRect) -> Bool { frame.intersects(place) && window.map { $0.intersects(place) && $0.intersects(frame) } ?? true }
 }
 
 /// The screen at one moment, flat: a node is its place in `nodes`, and a parent always comes before its children.
@@ -190,13 +197,13 @@ public struct ScreenTree: Sendable {
         )
     }
 
-    /// The app's views around a place, from the smallest to the largest.
+    /// The app's views around a place, the ones on top first and from the smallest to the largest.
     public func components(around frame: MarkRect) -> [String] {
         var seen = Set<String>()
         return components.enumerated()
-            .filter { $0.element.frame.contains(frame) }
+            .filter { $0.element.frame.contains(frame) && $0.element.isSeen(in: frame) }
             // On a tie the later one, which is inside the other.
-            .sorted { $0.element.frame.area == $1.element.frame.area ? $0.offset > $1.offset : $0.element.frame.area < $1.element.frame.area }
+            .sorted { (-$0.element.layer, $0.element.frame.area, -$0.offset) < (-$1.element.layer, $1.element.frame.area, -$1.offset) }
             .map(\.element.name)
             .filter { seen.insert($0).inserted }
             .prefix(60).map { $0 }

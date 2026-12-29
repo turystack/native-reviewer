@@ -56,6 +56,54 @@ private struct HeldPage: View {
 
 private struct Switcher: View { var isIn = true; var body: some View { if isIn { AnyView(HeldPage()) } else { Title() } } }
 
+#if canImport(UIKit)
+/// Where SwiftUI says each view is.
+@MainActor private final class Places { var all: [String: [CGRect]] = [:] }
+
+private struct Placed: ViewModifier {
+    var name: String
+    var places: Places
+    func body(content: Content) -> some View { content.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { places.all[name, default: []].append($0) } }
+}
+
+private struct Banner: View { var places: Places; var body: some View { Color.red.frame(width: 300, height: 90).modifier(Placed(name: "Banner", places: places)) } }
+private struct Chip: View { var places: Places; var body: some View { Color.blue.frame(width: 70, height: 30).modifier(Placed(name: "Chip", places: places)) } }
+private struct Header: View { var places: Places; var body: some View { Color.gray.frame(height: 40).background(Probe()).modifier(Placed(name: "Header", places: places)) } }
+private struct Tall: View { var body: some View { Color.clear.frame(height: 700) } }
+private struct Probe: UIViewRepresentable { func makeUIView(context: Context) -> UIView { UIView() }; func updateUIView(_: UIView, context: Context) {} }
+
+/// Both ways of scrolling, one in the other, and neither at its start.
+private struct ScrolledPage: View {
+    var places: Places
+    var body: some View {
+        VStack(spacing: 0) {
+            Header(places: places)
+            ScrollView {
+                VStack(spacing: 0) {
+                    Tall()
+                    ScrollView(.horizontal) { HStack(spacing: 0) { Color.clear.frame(width: 900, height: 30); Chip(places: places) } }.defaultScrollAnchor(.trailing)
+                    Banner(places: places)
+                    Color.clear.frame(height: 700)
+                }
+            }
+            .defaultScrollAnchor(.center)
+        }
+    }
+}
+
+private struct OrderRow: View { var number: Int; var body: some View { HStack { Text("Order \(number)"); Spacer() }.frame(height: 40) } }
+private struct OrderList: View { var body: some View { List { Section("Orders") { ForEach(0 ..< 3) { OrderRow(number: $0) } } } } }
+
+@MainActor private func hosts(in view: UIView) -> [UIView] { [view] + view.subviews.flatMap(hosts(in:)) }
+@MainActor private protocol Hosting { func tree() -> [_ViewDebug.Data] }
+extension _UIHostingView: Hosting { fileprivate func tree() -> [_ViewDebug.Data] { _viewDebugData() } }
+
+@MainActor private func scrolls(in view: UIView) -> [ViewNames.Scroll] {
+    let own = (view as? UIScrollView).map { ViewNames.Scroll(content: $0.contentSize, frame: $0.convert($0.bounds, to: nil), start: $0.convert(.zero, to: nil), window: $0.convert($0.bounds, to: nil)) }
+    return [own].compactMap { $0 } + view.subviews.flatMap(scrolls(in:))
+}
+#endif
+
 /// The names in the tree SwiftUI itself makes of a view, 400 by 600, at 10, 100 of the screen.
 @MainActor
 private func components(of view: some View) -> (found: [ScreenComponent], time: TimeInterval) {
@@ -109,6 +157,54 @@ struct ViewNamesTests {
         #expect(found.filter { $0.name == "Two" }.count == 2)
         #expect((2 ..< 60).contains(places("LazyRow").count))
     }
+
+    #if canImport(UIKit)
+    @Test func aScrolledViewIsWhereItIsSeen() async throws {
+        setenv("SWIFTUI_VIEW_DEBUG", "25", 1)
+        let places = Places()
+        let host = _UIHostingView(rootView: ScrolledPage(places: places))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 600))
+        host.frame = window.bounds
+        window.addSubview(host)
+        window.isHidden = false
+        host.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(500))
+
+        let found = ViewNames.components(in: host._viewDebugData(), host: MarkRect(x: 0, y: 0, width: 400, height: 600), scrolls: scrolls(in: host))
+        for name in ["Header", "Banner", "Chip"] {
+            let place = try #require(found.first { $0.name == name }).frame
+            let real = try #require(places.all[name]?.last)
+            #expect(abs(place.x - real.minX) < 1 && abs(place.y - real.minY) < 1 && abs(place.width - real.width) < 1 && abs(place.height - real.height) < 1, "\(name) \(place) \(real)")
+        }
+        // It did scroll, both ways.
+        #expect(try #require(places.all["Banner"]?.last).minY < 600)
+        #expect(try #require(places.all["Chip"]?.last).minX < 400)
+        // What is only there to reach for UIKit is not what anyone sees.
+        #expect(!found.contains { $0.name == "Probe" })
+        // What went under the header is not what is there.
+        let tree = ScreenTree(root: ScreenNode(frame: MarkRect(x: 0, y: 0, width: 400, height: 600)), components: found)
+        let header = try #require(found.first { $0.name == "Header" }).frame
+        #expect(tree.components(around: MarkRect(x: 100, y: header.y + 10, width: 10, height: 10)) == ["Header", "ScrolledPage"])
+    }
+
+    @available(iOS 26, *)
+    @Test func aRowOfAListIsAllOfItsCell() async throws {
+        setenv("SWIFTUI_VIEW_DEBUG", "25", 1)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 600))
+        window.rootViewController = UIHostingController(rootView: OrderList())
+        window.isHidden = false
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(500))
+
+        let all = hosts(in: window)
+        let rows = all.compactMap { view in (view as? any Hosting).map { (view.convert(view.bounds, to: nil), $0.tree()) } }.flatMap { place, tree in
+            ViewNames.components(in: tree, host: MarkRect(x: place.minX, y: place.minY, width: place.width, height: place.height))
+        }.filter { $0.name == "OrderRow" }
+        let cells = all.compactMap { $0 as? UICollectionViewCell }.map { $0.convert($0.bounds, to: nil) }.sorted { $0.minY < $1.minY }.suffix(3)
+        #expect(rows.map(\.frame.y).sorted() == cells.map { Double($0.minY) })
+        #expect(rows.allSatisfy { $0.frame.width == Double(cells.first?.width ?? 0) })
+    }
+    #endif
 
     @Test func aDeepScreenDoesNotHoldTheApp() {
         let (found, time) = components(of: DeepPage())
