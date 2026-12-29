@@ -1,6 +1,7 @@
 #if canImport(UIKit) && DEBUG
 import Foundation
 import NativeReviewerCore
+import UIKit
 
 struct ReviewFailure: LocalizedError {
     var message: String
@@ -82,6 +83,9 @@ struct ReviewApi: Sendable {
 
     func removeCase(file: String, id: String) async throws { let _: Nothing = try await ask(["cases", file, id], method: "DELETE") }
 
-    func screenshot(round: String, name: String) -> URL { url(["files", round, name]) }
+    func screenshot(round: String, name: String) async throws -> UIImage? {
+        let answer = try await session.data(from: url(["files", round, name]))
+        return UIImage(data: answer.0)
+    }
 }
 #endif

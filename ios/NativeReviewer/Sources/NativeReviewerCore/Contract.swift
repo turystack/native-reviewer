@@ -185,9 +185,9 @@ public struct Screenshots: Codable, Equatable, Sendable {
 
 public struct MarkMessage: Decodable, Equatable, Sendable {
     public var author: String
-    public var createdBy: String?
+    public var createdAt, createdBy: String?
     public var text: String
-    enum CodingKeys: String, CodingKey { case author, createdBy = "created_by", text }
+    enum CodingKeys: String, CodingKey { case author, createdAt = "created_at", createdBy = "created_by", text }
 }
 
 public struct Resolution: Decodable, Equatable, Sendable {
@@ -195,27 +195,31 @@ public struct Resolution: Decodable, Equatable, Sendable {
         public var screenshot: String
         public var title: String?
     }
+    public var resolvedAt: String?
     public var screens: [Screen]
     public var summary: String
+    enum CodingKeys: String, CodingKey { case resolvedAt = "resolved_at", screens, summary }
 }
 
 public struct Mark: Decodable, Identifiable, Sendable {
     public var id: String
     public var number: Int
     public var status: MarkStatus
-    public var app, comment: String
+    public var app, comment, createdAt: String
     public var createdBy: String?
     public var element: ElementAnchor?
     public var mark: MarkPlace?
     public var messages: [MarkMessage]
     public var pageTitle: String
+    public var previousResolutions: [Resolution]
     public var resolution: Resolution?
     public var scope: MarkScope
     public var screenshots: Screenshots
     public var url: String
 
     enum CodingKeys: String, CodingKey {
-        case id, number, status, app, comment, createdBy = "created_by", element, mark, messages, pageTitle = "page_title", resolution, scope, screenshots, url
+        case id, number, status, app, comment, createdAt = "created_at", createdBy = "created_by", element, mark, messages, pageTitle = "page_title"
+        case previousResolutions = "previous_resolutions", resolution, scope, screenshots, url
     }
 }
 
@@ -253,10 +257,18 @@ public struct PageState: Decodable, Sendable {
 }
 
 public struct ReviewCase: Decodable, Identifiable, Sendable {
+    public struct Answered: Decodable, Sendable {
+        public var answeredAt: String
+        public var answeredBy: String?
+        enum CodingKeys: String, CodingKey { case answeredAt = "answered_at", answeredBy = "answered_by" }
+    }
     public var id, given, group, kind, path, status, then: String
+    public var lastAnswer: Answered?
     public var messages: [MarkMessage]
     public var onScreen: Bool
-    enum CodingKeys: String, CodingKey { case id, given, group, kind, path, status, then, messages, onScreen = "on_screen" }
+    enum CodingKeys: String, CodingKey { case id, given, group, kind, path, status, then, lastAnswer = "last_answer", messages, onScreen = "on_screen" }
+
+    public var isWaiting: Bool { kind == "decision" && status == "pending" }
 }
 
 public struct CasesState: Decodable, Sendable {

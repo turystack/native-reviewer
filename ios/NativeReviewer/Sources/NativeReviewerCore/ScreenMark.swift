@@ -120,11 +120,49 @@ public enum ReviewWords {
         }
     }
 
+    public static func marks(_ count: Int) -> String { count == 0 ? "No marks" : "\(count) \(count == 1 ? "mark" : "marks")" }
+
+    /// The day something happened, the short way.
+    public static func day(_ text: String?, now: Date = .now, calendar: Calendar = .current) -> String {
+        guard let text, let date = [true, false].lazy.compactMap({ hasFraction in
+            try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: hasFraction))
+        }).first else { return "" }
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
+        if days == 0 { return "Today" }
+        if days == 1 { return "Yesterday" }
+        let style = Date.FormatStyle(locale: Locale(identifier: "en_US"), calendar: calendar, timeZone: calendar.timeZone).month(.abbreviated).day()
+        return date.formatted(calendar.isDate(date, equalTo: now, toGranularity: .year) ? style : style.year())
+    }
+
     public static func scope(_ scope: MarkScope) -> String {
         switch scope {
         case .here: "Only here"
         case .general: "The whole product"
         case let .component(name, matches): "Everywhere \(name) is used\(matches > 1 ? " (\(matches) here)" : "")"
         }
+    }
+}
+
+/// One thing said about a mark or a case.
+public struct Said: Equatable, Sendable {
+    public var isAgent: Bool
+    public var name, text: String
+    public var when: String?
+
+    public init(_ message: MarkMessage) {
+        (isAgent, text, when) = (message.author == "agent", message.text, message.createdAt)
+        name = isAgent ? "Agent" : message.createdBy ?? "You"
+    }
+
+    init(_ resolution: Resolution) { (isAgent, name, text, when) = (true, "What was done", resolution.summary, resolution.resolvedAt) }
+}
+
+extension Mark {
+    /// Everything said after its comment, in order: also the earlier attempts.
+    public var talk: [Said] {
+        let all = messages.map(Said.init) + previousResolutions.map(Said.init) + (resolution.map { [Said($0)] } ?? [])
+        // Without a date, the current resolution is still the last word.
+        func time(_ index: Int) -> String { all[index].when.map { String($0.prefix(19)) } ?? (resolution != nil && index == all.count - 1 ? "9" : "") }
+        return all.indices.sorted { (time($0), $0) < (time($1), $1) }.map { all[$0] }
     }
 }

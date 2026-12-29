@@ -148,11 +148,11 @@ internal data class NewMark(
     }
 }
 
-internal data class MarkMessage(val author: String, val createdBy: String?, val text: String)
+internal data class MarkMessage(val author: String, val createdAt: String?, val createdBy: String?, val text: String)
 
 internal data class ResolutionScreen(val screenshot: String, val title: String?)
 
-internal data class Resolution(val summary: String, val screens: List<ResolutionScreen>)
+internal data class Resolution(val summary: String, val screens: List<ResolutionScreen>, val resolvedAt: String?)
 
 internal data class Mark(
     val id: String,
@@ -160,13 +160,16 @@ internal data class Mark(
     val status: MarkStatus,
     val app: String,
     val comment: String,
+    val createdAt: String,
     val createdBy: String?,
     val element: ElementAnchor?,
     val mark: MarkPlace?,
     val messages: List<MarkMessage>,
     val pageTitle: String,
+    val previousResolutions: List<Resolution>,
     val resolution: Resolution?,
     val scope: MarkScope,
+    val crop: String?,
     val screenshot: String?,
     val url: String,
 )
@@ -193,7 +196,11 @@ internal data class ReviewCase(
     val status: String,
     val messages: List<MarkMessage>,
     val onScreen: Boolean,
-)
+    val answeredAt: String? = null,
+    val answeredBy: String? = null,
+) {
+    val isWaiting get() = kind == "decision" && status == "pending"
+}
 
 internal data class CaseFile(val file: String, val cases: List<ReviewCase>, val conflict: Boolean, val problems: List<String>)
 
@@ -220,6 +227,7 @@ internal object Answers {
             cases = file.list("cases").map {
                 ReviewCase(
                     it.text("id"), it.text("given"), it.text("then"), it.text("group"), it.text("kind"), it.text("status"), messages(it), it.flag("on_screen"),
+                    it.at("last_answer")?.textOrNull("answered_at"), it.at("last_answer")?.textOrNull("answered_by"),
                 )
             },
             conflict = file.flag("conflict"),
@@ -233,22 +241,28 @@ internal object Answers {
         status = status(mark),
         app = mark.text("app"),
         comment = mark.text("comment"),
+        createdAt = mark.text("created_at"),
         createdBy = mark.textOrNull("created_by"),
         element = mark.at("element")?.let(::element),
         mark = mark.at("mark")?.let(::place),
         messages = messages(mark),
         pageTitle = mark.text("page_title"),
-        resolution = mark.at("resolution")?.let { resolution ->
-            Resolution(resolution.text("summary"), resolution.list("screens").map { ResolutionScreen(it.text("screenshot"), it.textOrNull("title")) })
-        },
+        previousResolutions = mark.list("previous_resolutions").map(::resolution),
+        resolution = mark.at("resolution")?.let(::resolution),
         scope = scope(mark.at("scope")!!),
+        crop = mark.at("screenshots")?.textOrNull("crop"),
         screenshot = mark.at("screenshots")?.textOrNull("screen"),
         url = mark.text("url"),
     )
 
     private fun status(mark: JsonElement) = MarkStatus.entries.first { it.name.lowercase() == mark.text("status") }
 
-    private fun messages(owner: JsonElement) = owner.list("messages").map { MarkMessage(it.text("author"), it.textOrNull("created_by"), it.text("text")) }
+    private fun messages(owner: JsonElement) =
+        owner.list("messages").map { MarkMessage(it.text("author"), it.textOrNull("created_at"), it.textOrNull("created_by"), it.text("text")) }
+
+    private fun resolution(resolution: JsonElement) = Resolution(
+        resolution.text("summary"), resolution.list("screens").map { ResolutionScreen(it.text("screenshot"), it.textOrNull("title")) }, resolution.textOrNull("resolved_at"),
+    )
 
     private fun scope(scope: JsonElement) = when (scope.text("type")) {
         "component" -> MarkScope.Component(scope.text("component"), scope.number("matches_on_page").toInt())

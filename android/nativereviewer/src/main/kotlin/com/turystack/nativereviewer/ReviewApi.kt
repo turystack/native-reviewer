@@ -107,5 +107,9 @@ internal class ReviewApi(port: Int) {
         })
     }
 
+    suspend fun removeCase(file: String, id: String) {
+        ask(path("cases", file, id), "DELETE")
+    }
+
     suspend fun screenshot(round: String, name: String): Bitmap? = ask(path("files", round, name)).let { BitmapFactory.decodeByteArray(it, 0, it.size) }
 }

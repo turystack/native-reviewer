@@ -1,5 +1,12 @@
 package com.turystack.nativereviewer
 
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.util.Locale
+
 /** The screen a mark is made on: who asked, where they were and what was there. */
 internal class ReviewScreen(val app: String, val path: String, val screen: MarkScreen, val tree: ScreenTree) {
     private val viewport get() = MarkRect(0.0, 0.0, screen.width, screen.height)
@@ -89,9 +96,40 @@ internal object ReviewWords {
         }
     }
 
+    fun marks(count: Int): String = if (count == 0) "No marks" else "$count ${if (count == 1) "mark" else "marks"}"
+
+    /** The day something happened, the short way. */
+    fun day(text: String?, today: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()): String {
+        val day = try {
+            OffsetDateTime.parse(text.orEmpty()).atZoneSameInstant(zone).toLocalDate()
+        } catch (_: DateTimeParseException) {
+            return ""
+        }
+        return when (day) {
+            today -> "Today"
+            today.minusDays(1) -> "Yesterday"
+            else -> day.format(DateTimeFormatter.ofPattern(if (day.year == today.year) "MMM d" else "MMM d, yyyy", Locale.US))
+        }
+    }
+
     fun scope(scope: MarkScope): String = when (scope) {
         MarkScope.Here -> "Only here"
         MarkScope.General -> "The whole product"
         is MarkScope.Component -> "Everywhere ${scope.name} is used${if (scope.matches > 1) " (${scope.matches} here)" else ""}"
     }
 }
+
+/** One thing said about a mark or a case. */
+internal data class Said(val isAgent: Boolean, val name: String, val text: String, val at: String?)
+
+internal fun MarkMessage.said() = (author == "agent").let { Said(it, if (it) "Agent" else createdBy ?: "You", text, createdAt) }
+
+/** Everything said after its comment, in order: also the earlier attempts. */
+internal fun Mark.talk(): List<Said> =
+    // Without a date, the current resolution is still the last word.
+    messages.map { it.said() to it.createdAt.orEmpty() }
+        .plus(previousResolutions.map { it.said() to it.resolvedAt.orEmpty() })
+        .plus(listOfNotNull(resolution?.let { it.said() to (it.resolvedAt ?: "9") }))
+        .sortedBy { it.second.take(19) }.map { it.first }
+
+private fun Resolution.said() = Said(true, "What was done", summary, resolvedAt)

@@ -1,16 +1,17 @@
 package com.turystack.nativereviewer
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,32 +20,33 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -52,8 +54,9 @@ import kotlin.math.abs
 /** The screen, still, to be marked: a finger slides over it and what is under it lights up. */
 @Composable
 internal fun ReviewSurface(state: ReviewState, onClose: () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
+    ReviewTheme {
         LaunchedEffect(state) { state.refresh() }
+        BackHandler(state.selection != null) { state.selection = null }
         Box(Modifier.fillMaxSize()) {
             StillScreen(state)
             val isLow = (state.frame?.center?.y ?: 0.0) > state.screen.screen.height / 2
@@ -89,7 +92,8 @@ private fun StillScreen(state: ReviewState) {
     val image = remember(state) { state.image.asImageBitmap() }
     Image(
         image, "The screen, still", contentScale = ContentScale.FillBounds,
-        modifier = Modifier.size(state.screen.screen.width.dp, state.screen.screen.height.dp).pointerInput(state) {
+        // A finger that starts at the edge is marking, not going back.
+        modifier = Modifier.size(state.screen.screen.width.dp, state.screen.screen.height.dp).systemGestureExclusion().pointerInput(state) {
             fun place(offset: Offset) = MarkPoint((offset.x / density).toDouble(), (offset.y / density).toDouble())
             awaitEachGesture {
                 val from = place(awaitFirstDown().position)
@@ -104,25 +108,25 @@ private fun StillScreen(state: ReviewState) {
             }
         },
     )
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.12f)))
     state.pins.forEach { pin ->
-        Text(
-            "${pin.number}", color = Color.White, style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.offset(maxOf(pin.frame.x - 8, 2.0).dp, maxOf(pin.frame.y - 12, 40.0).dp)
-                .background(if (pin.status == MarkStatus.Resolved) Color(0xFF1B7F3B) else Color(0xFFC62828), CircleShape)
-                .clickable(onClickLabel = "Open the list") { state.panel = Panel.Marks }.padding(horizontal = 8.dp, vertical = 4.dp),
+        Badge(
+            pin.number, pin.status, size = 24.dp,
+            modifier = Modifier.offset(maxOf(pin.frame.x - 8, 2.0).dp, maxOf(pin.frame.y - 12, 40.0).dp).shadow(3.dp, CircleShape)
+                .clickable(onClickLabel = "Open the list") { state.panel = Panel.Marks },
         )
     }
     state.frame?.let { frame ->
+        val shape = RoundedCornerShape(4.dp)
         Box(
             Modifier.offset(frame.x.dp, frame.y.dp).size(frame.width.dp, frame.height.dp)
-                .background(Color.Red.copy(alpha = 0.08f), RoundedCornerShape(4.dp)).border(2.dp, Color.Red, RoundedCornerShape(4.dp)),
+                .background(if (state.mode == Mode.Area) ink.pen.copy(alpha = 0.1f) else Color.Transparent, shape).border(2.dp, ink.pen, shape),
         )
         // Above the place, where the hand does not cover it.
-        val top = if (frame.y > 90) frame.y - 34 else minOf(frame.y + frame.height + 8, state.screen.screen.height - 60)
+        val top = if (frame.y > 90) frame.y - 26 else minOf(frame.y + frame.height + 6, state.screen.screen.height - 60)
+        val left = frame.x.coerceIn(8.0, maxOf(8.0, state.screen.screen.width - 168))
         Text(
-            state.label, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.offset(8.dp, top.dp).padding(end = 16.dp).background(Color(0xFFC62828), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 5.dp),
+            state.label, color = ink.penInk, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.offset(left.dp, top.dp).widthIn(max = (state.screen.screen.width - left - 8).dp).background(ink.pen, shape).padding(horizontal = 6.dp, vertical = 3.dp),
         )
     }
 }
@@ -134,58 +138,57 @@ private fun slide(state: ReviewState, from: MarkPoint, to: MarkPoint) {
     state.selection = Selection.Area(area).takeIf { area.width > 8 && area.height > 8 }
 }
 
+/** A word of the bar, small enough for all of them to fit in a line. */
+@Composable
+private fun Tool(text: String, onClick: () -> Unit, enabled: Boolean = true) =
+    TextButton(onClick, enabled = enabled, contentPadding = PaddingValues(horizontal = 10.dp), colors = ButtonDefaults.textButtonColors(contentColor = ink.ink)) { Text(text) }
+
 @Composable
 private fun Tools(state: ReviewState, onClose: () -> Unit, modifier: Modifier) {
-    Surface(modifier.safeDrawingPadding().padding(12.dp).fillMaxWidth(), shape = RoundedCornerShape(20.dp), shadowElevation = 6.dp) {
-        Column(Modifier.padding(12.dp), Arrangement.spacedBy(6.dp)) {
-            state.notice?.let { Text(it, style = MaterialTheme.typography.labelLarge) }
+    Surface(modifier.safeDrawingPadding().padding(8.dp).fillMaxWidth(), RoundedCornerShape(16.dp), ink.paper, ink.ink, shadowElevation = 6.dp, border = BorderStroke(1.dp, ink.line)) {
+        Column(Modifier.padding(4.dp)) {
             if (state.selection == null) {
-                Text(
-                    if (state.mode == Mode.Element) "Slide a finger over the screen" else "Drag an area",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Mode.entries.forEach { mode -> FilterChip(state.mode == mode, { state.mode = mode }, { Text(mode.name) }) }
-                    TextButton({ state.panel = Panel.Composer(state.screen.markPage()) }) { Text("Whole page") }
+                Row(Modifier.padding(start = 10.dp, end = 10.dp, top = 6.dp)) {
+                    state.notice?.let { Text(it, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall) }
+                        ?: Small(if (state.mode == Mode.Element) "Slide a finger over the screen" else "Drag an area", Modifier.weight(1f))
+                    Text(ReviewWords.marks(state.page?.open ?: 0), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
+                    state.page?.check?.takeIf { it > 0 }?.let { Small(" · $it to check") }
                 }
-                Row {
-                    More(state)
+                Row(Modifier.padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Mode.entries.forEach { mode -> FilterChip(state.mode == mode, { state.mode = mode }, { Text(mode.name) }) }
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClose) { Text("Close") }
+                    OutlinedButton(
+                        { state.panel = Panel.Composer(state.screen.markPage()) }, contentPadding = PaddingValues(horizontal = 14.dp), border = BorderStroke(1.dp, ink.line),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ink.ink),
+                    ) { Text("Whole page") }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Tool("List", { state.panel = Panel.Marks })
+                    state.page?.waitingCases?.let { waiting ->
+                        TextButton(
+                            { state.panel = Panel.Cases }, Modifier.semantics { contentDescription = "Test cases, $waiting waiting on this screen" },
+                            contentPadding = PaddingValues(horizontal = 10.dp), colors = ButtonDefaults.textButtonColors(contentColor = ink.ink),
+                        ) {
+                            Text("Cases")
+                            if (waiting > 0) Badge(waiting, MarkStatus.Open, Modifier.padding(start = 6.dp))
+                        }
+                    }
+                    Tool("Note", { state.panel = Panel.Composer(state.screen.note()) })
+                    Tool("Done", state::finish, enabled = state.page?.canFinish == true)
+                    Spacer(Modifier.weight(1f))
+                    Tool("Exit", onClose)
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (state.mode == Mode.Element) {
-                        TextButton({ state.selection = state.smaller }, enabled = state.smaller != null) { Text("Smaller") }
-                        TextButton({ state.selection = state.larger }, enabled = state.larger != null) { Text("Larger") }
+                        Tool("Smaller", { state.selection = state.smaller }, enabled = state.smaller != null)
+                        Tool("Larger", { state.selection = state.larger }, enabled = state.larger != null)
                     }
                     Spacer(Modifier.weight(1f))
-                    TextButton({ state.selection = null }) { Text("Cancel") }
+                    Tool("Cancel", { state.selection = null })
                     Button(state::comment) { Text("Comment") }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun More(state: ReviewState) {
-    var isOpen by remember { mutableStateOf(false) }
-    fun count(value: Int) = if (value > 0) " ($value)" else ""
-
-    @Composable
-    fun Item(text: String, onClick: () -> Unit) = DropdownMenuItem({ Text(text) }, {
-        isOpen = false
-        onClick()
-    })
-
-    Box {
-        TextButton({ isOpen = true }) { Text("More") }
-        DropdownMenu(isOpen, { isOpen = false }) {
-            Item("Note") { state.panel = Panel.Composer(state.screen.note()) }
-            Item("List" + count(state.page?.let { it.open + it.check } ?: 0)) { state.panel = Panel.Marks }
-            state.page?.waitingCases?.let { waiting -> Item("Test cases" + count(waiting)) { state.panel = Panel.Cases } }
-            if (state.page?.canFinish == true) Item("Done") { state.finish() }
         }
     }
 }

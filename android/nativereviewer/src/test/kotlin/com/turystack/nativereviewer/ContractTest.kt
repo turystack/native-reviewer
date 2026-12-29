@@ -1,6 +1,8 @@
 package com.turystack.nativereviewer
 
 import java.io.File
+import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -114,6 +116,21 @@ class ContractTest {
             "CC(ReusableComposeNode)P(1,2)355@14017L9:Composables.kt#9igjgp", "CC(Row)P(2,1,3)99@5124L58:Row.kt#2w3rfo", "CC(remember):Orders.kt#9igjgp",
             "C(rememberOrders)10@1L2:Orders.kt#j5t5am", "C68@3325L18:Orders.kt#j5t5am", "C(OrdersPage)", "", "C(TuryDisabledReasonTooltipBox)P(1):T.kt#hfzfhw",
         )) assertEquals(other, null, ComponentNames.ownName(other))
+    }
+
+    @Test
+    fun saysTheDayTheShortWay() {
+        val today = LocalDate.of(2026, 12, 29)
+        fun day(text: String?) = ReviewWords.day(text, today, ZoneOffset.UTC)
+        assertEquals(listOf("Today", "Yesterday", "Dec 23", "Dec 29, 2025"), listOf("2026-12-29T14:02:11.000Z", "2026-12-28T23:59:00Z", "2026-12-23T10:00:00Z", "2025-12-29T10:00:00Z").map(::day))
+        assertEquals(listOf("", ""), listOf(day(null), day("soon")))
+    }
+
+    @Test
+    fun tellsAConversationInOrder() {
+        val mark = Answers.rounds(Json.parseToJsonElement(File(folder, "answers/rounds.json").readText()))[0].marks[0]
+        assertEquals(listOf("Agent", "Someone", "What was done"), mark.talk().map { it.name })
+        assertEquals("What was done", mark.copy(resolution = mark.resolution!!.copy(resolvedAt = null)).talk().last().name)
     }
 
     @Test

@@ -24,6 +24,8 @@ final class ReviewModel {
     let image: UIImage
     let screen: ReviewScreen
     var onClose: () -> Void = {}
+    /// What the clock, the camera and the home bar take. The window of the review is not told of them.
+    var edges = UIEdgeInsets.zero
 
     var draft: Draft?
     var failure: String?
@@ -114,7 +116,7 @@ final class ReviewModel {
         format.opaque = true
         let outlined = UIGraphicsImageRenderer(size: image.size, format: format).image { context in
             image.draw(at: .zero)
-            UIColor.systemRed.setStroke()
+            ReviewInk.outline.setStroke()
             context.cgContext.setLineWidth(3)
             context.cgContext.stroke(frame.insetBy(dx: -2, dy: -2))
         }

@@ -75,8 +75,10 @@ It writes to this computer's disk, which an app cannot do. The button shows up o
 1. Press **Review**. The screen stands still, dialogs included. Drag the button if it is in the way.
 2. Slide a finger: what is under it lights up, with its name above. Let go to choose it. **Larger** and **Smaller** go to what is around it and back.
 3. Or choose **Area** and drag, or **Whole page**.
-4. **Comment**: write it and choose how far it reaches, only here or everywhere that component is used.
-5. **More** has **Note**, **List**, **Test cases** and **Done**, as on the web.
+4. **Comment**: write it and choose how far it reaches, only here or everywhere that component is used. After it is saved, you can go on marking the same screen.
+5. **Exit** goes back to the app, as it was. To mark another screen, go to it and press **Review** again.
+
+The bar also has **List**, **Cases**, **Note** and **Done**, as on the web. Green is a mark still open, and purple is one to check.
 
 ## What is different in a record
 

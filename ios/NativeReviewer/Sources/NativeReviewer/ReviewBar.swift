@@ -6,7 +6,7 @@ import UIKit
 /// The button, in a window of its own as small as it: the app keeps every other touch, its status bar and its keyboard.
 @MainActor
 final class ReviewBar {
-    private static let size = CGSize(width: 92, height: 44)
+    private static let size = CGSize(width: 112, height: 44)
     private static let margin: CGFloat = 12
 
     private let app: String
@@ -40,7 +40,7 @@ final class ReviewBar {
         guard let scene else { return true }
         do {
             let page = try await api.page(app: app, path: path)
-            show(waiting: page.open + page.check, in: scene)
+            show(page, in: scene)
             return true
         } catch {
             if window?.rootViewController?.presentedViewController == nil { window?.isHidden = true }
@@ -48,19 +48,26 @@ final class ReviewBar {
         }
     }
 
-    private func show(waiting: Int, in scene: UIWindowScene) {
+    private func show(_ page: PageState, in scene: UIWindowScene) {
         var configuration = UIButton.Configuration.filled()
-        configuration.title = waiting > 0 ? "Review \(waiting)" : "Review"
+        configuration.title = "Review"
+        configuration.image = badge(page)
+        configuration.imagePlacement = .trailing
+        configuration.imagePadding = 6
         configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
             var attributes = attributes
             attributes.font = .systemFont(ofSize: 13, weight: .semibold)
             return attributes
         }
         configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8)
-        configuration.cornerStyle = .capsule
-        configuration.baseBackgroundColor = .black
-        configuration.baseForegroundColor = .white
+        configuration.cornerStyle = .fixed
+        configuration.background.cornerRadius = 12
+        configuration.background.strokeColor = ReviewInk.paper
+        configuration.background.strokeWidth = 1
+        configuration.baseBackgroundColor = ReviewInk.pen
+        configuration.baseForegroundColor = ReviewInk.penInk
         button.configuration = configuration
+        button.accessibilityLabel = "Review this screen, \(ReviewWords.marks(page.open).lowercased()) open, \(page.check) to check"
 
         if window?.windowScene !== scene {
             let bounds = scene.screen.bounds
@@ -78,6 +85,22 @@ final class ReviewBar {
         window?.isHidden = false
     }
 
+    /// What is there to check, or else what is open.
+    private func badge(_ page: PageState) -> UIImage? {
+        let count = page.check > 0 ? page.check : page.open
+        guard count > 0 else { return nil }
+        let (ink, back) = page.check > 0 ? (ReviewInk.doneInk, ReviewInk.done) : (ReviewInk.pen, ReviewInk.paper)
+        let text = NSAttributedString(string: String(count), attributes: [
+            .font: UIFont.monospacedDigitSystemFont(ofSize: 11, weight: .bold), .foregroundColor: ink.resolvedColor(with: button.traitCollection),
+        ])
+        let size = CGSize(width: max(20, text.size().width + 12), height: 20)
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            back.resolvedColor(with: button.traitCollection).setFill()
+            UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 10).fill()
+            text.draw(at: CGPoint(x: (size.width - text.size().width) / 2, y: (size.height - text.size().height) / 2))
+        }.withRenderingMode(.alwaysOriginal)
+    }
+
     @objc private func drag(_ gesture: UIPanGestureRecognizer) {
         guard let window, let bounds = window.windowScene?.screen.bounds else { return }
         // The window moves with the finger: what it moved is counted from the screen, not from it.
@@ -93,13 +116,19 @@ final class ReviewBar {
     private func open() {
         guard !isReading, let window, let scene = window.windowScene else { return }
         isReading = true
-        appWindow = scene.windows.first { $0.isKeyWindow && $0 !== window }
+        // The touch on the button may have taken the key from the window of the app.
+        let others = scene.windows.filter { $0 !== window && !$0.isHidden }
+        appWindow = others.first(where: \.isKeyWindow) ?? others.last { $0.windowLevel == .normal }
         Task {
             let reading = await ScreenReader.read(app: app, scene: scene, except: window)
             isReading = false
             path = reading.screen.path
             let small = window.frame
             let model = ReviewModel(api: api, reading: reading)
+            model.edges = others.reduce(into: .zero) { edges, other in
+                edges.top = max(edges.top, other.safeAreaInsets.top)
+                edges.bottom = max(edges.bottom, other.safeAreaInsets.bottom)
+            }
             model.onClose = { [weak self] in
                 window.rootViewController?.dismiss(animated: false) {
                     window.frame = small

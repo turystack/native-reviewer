@@ -2,7 +2,6 @@ package com.turystack.nativereviewer
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.os.Build
 import android.util.Base64
@@ -146,7 +145,7 @@ internal class ReviewState(val api: ReviewApi, reading: Reading, private val sco
         val bottom = ((place.inViewport.y + place.inViewport.height) * scale).roundToInt().coerceIn(top + 1, image.height)
         val outlined = image.copy(Bitmap.Config.ARGB_8888, true)
         val paint = Paint().apply {
-            color = Color.RED
+            color = OUTLINE
             style = Paint.Style.STROKE
             strokeWidth = (3 * scale).toFloat()
         }

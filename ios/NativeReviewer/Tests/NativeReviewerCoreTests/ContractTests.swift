@@ -127,3 +127,18 @@ func theAddressIsTheOneOfTheScreenOnTop(names: [String], path: String) {
     ])
     #expect(tree.components(around: MarkRect(x: 20, y: 515, width: 20, height: 10)) == ["FilterChip", "FilterSheet", "OrderCard", "HomePage"])
 }
+
+@Test func saysTheDayTheShortWay() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .gmt
+    let now = try Date("2026-12-29T15:00:00Z", strategy: .iso8601)
+    let days = ["2026-12-29T14:02:11.000Z", "2026-12-28T23:59:00Z", "2026-12-23T10:00:00Z", "2025-12-29T10:00:00Z", "soon", nil].map { ReviewWords.day($0, now: now, calendar: calendar) }
+    #expect(days == ["Today", "Yesterday", "Dec 23", "Dec 29, 2025", "", ""])
+}
+
+@Test func tellsAConversationInOrder() throws {
+    var mark = try JSONDecoder().decode(ReviewState.self, from: Contract.data("answers/rounds.json")).rounds[0].marks[0]
+    #expect(mark.talk.map(\.name) == ["Agent", "Someone", "What was done"])
+    mark.resolution?.resolvedAt = nil
+    #expect(mark.talk.last?.name == "What was done")
+}
